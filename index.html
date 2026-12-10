@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 适配移动端：宽度等于设备宽度，禁止缩放，覆盖刘海屏安全区 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>我的课表</title>
+
+  <!-- PWA 相关声明 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2f6fed">
+  <!-- iOS 添加到主屏幕后全屏运行 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="我的课表">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+
+  <style>
+    /* ========== 全局 ========== */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f2f4f8;
+      color: #1f2430;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ========== 顶部栏 ========== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: linear-gradient(135deg, #2f6fed, #1d54c8);
+      color: #fff;
+      padding: 12px 16px;
+      padding-top: calc(12px + env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(47, 111, 237, .25);
+    }
+    header h1 { font-size: 18px; margin: 0; flex: 1; }
+    #stat { font-size: 13px; opacity: .92; white-space: nowrap; }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, .18);
+      color: #fff;
+    }
+    .btn.primary { background: #fff; color: #2f6fed; font-weight: 600; }
+    .btn:active { opacity: .8; }
+
+    /* ========== 课表区域：手机可横向滑动 ========== */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 768px;   /* 小屏上强制出现横向滚动条 */
+      table-layout: fixed;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #e3e7ee;
+      text-align: center;
+      vertical-align: top;
+      font-size: 12px;
+      padding: 0;
+    }
+    thead th {
+      background: #eef3fe;
+      color: #2f6fed;
+      font-weight: 600;
+      padding: 8px 2px;
+      font-size: 13px;
+    }
+    col.p-col, th.p-col { width: 54px; }
+    td.p-cell {
+      background: #f7f9fc;
+      font-weight: 600;
+      color: #4a5568;
+      padding: 6px 2px;
+    }
+    td.p-cell small { display: block; font-weight: 400; color: #9aa3b2; font-size: 10px; margin-top: 2px; }
+    td.empty { height: 62px; cursor: pointer; }
+    td.empty:active { background: #f0f5ff; }
+
+    /* 课程卡片 */
+    .course {
+      height: 100%;
+      min-height: 60px;
+      padding: 5px 4px;
+      border-left: 3px solid;
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .c-name { font-size: 12px; font-weight: 600; line-height: 1.25; word-break: break-all; }
+    .c-sub  { font-size: 10px; opacity: .85; line-height: 1.2; word-break: break-all; }
+
+    /* 空课表提示 */
+    .tip {
+      margin: 0 12px;
+      padding: 10px 14px;
+      background: #eef3fe;
+      border: 1px dashed #b9cdf7;
+      border-radius: 10px;
+      color: #4a5b7f;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .tip[hidden] { display: none; }
+
+    /* ========== 弹窗 ========== */
+    .mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+    .mask.show { display: flex; }
+    .sheet {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 430px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 18px 16px;
+    }
+    .sheet h2 { margin: 0 0 12px; font-size: 17px; }
+    .sheet label { display: block; font-size: 13px; color: #4a5568; margin: 10px 0 4px; }
+    .sheet input[type="text"], .sheet textarea, .sheet select {
+      width: 100%;
+      border: 1px solid #d6dce6;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .sheet input:focus, .sheet textarea:focus, .sheet select:focus { border-color: #2f6fed; }
+    .sheet textarea { height: 130px; resize: vertical; }
+    .radio-row { display: flex; gap: 18px; margin-top: 4px; }
+    .radio-row label { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; }
+    .hint { font-size: 12px; color: #8a94a6; margin: 6px 0 0; line-height: 1.6; }
+    .sheet-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .sheet-actions .btn { background: #eef2f8; color: #334155; }
+    .sheet-actions .btn.primary { background: #2f6fed; color: #fff; }
+    .sheet-actions .btn.danger { background: #fdecec; color: #d43c3c; margin-right: auto; }
+
+    /* 导入结果 */
+    .imp-ok { color: #1a7f4e; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
+    .imp-bad { color: #c0392b; font-size: 13px; margin: 8px 0 4px; }
+    .imp-line {
+      font-size: 12px;
+      color: #8a3b32;
+      background: #fdf1f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      margin: 4px 0;
+      word-break: break-all;
+    }
+
+    /* 文件选择按钮 */
+    .file-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .file-btn {
+      display: inline-block;
+      background: #eef2f8;
+      color: #334155;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .file-name { font-size: 12px; color: #6b7688; word-break: break-all; }
+    #csvFile { display: none; }
+
+    /* ========== Toast 提示 ========== */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(23, 30, 46, .9);
+      color: #fff;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .25s;
+      z-index: 30;
+      max-width: 86vw;
+      word-break: break-all;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部：标题 + 统计 + 操作按钮 -->
+  <header>
+    <h1>我的课表</h1>
+    <span id="stat">共 0 门课次</span>
+    <button class="btn primary" id="btnAdd">＋ 添加</button>
+    <button class="btn" id="btnImport">导入课表</button>
+  </header>
+
+  <!-- 空课表提示 -->
+  <div class="tip" id="emptyTip">
+    课表还是空的：点击表格中的空白格手动添加课程，或点击右上角「导入课表」批量导入。
+  </div>
+
+  <!-- 课表网格：横向周一~周日 7 列，纵向第 1~12 节 -->
+  <div class="table-wrap">
+    <table id="grid"></table>
+  </div>
+
+  <!-- 导入课表弹窗 -->
+  <div class="mask" id="importMask">
+    <div class="sheet">
+      <h2>导入课表</h2>
+
+      <label for="importText">方式一：粘贴文本</label>
+      <textarea id="importText" placeholder="每行一节课，格式：星期 第几节 课程名 地点 教师&#10;例如：&#10;周一 第1节 高等数学 A301 张老师&#10;周二 第3-4节 大学英语 B203 李老师"></textarea>
+
+      <div class="file-row">
+        <label class="file-btn" for="csvFile">方式二：选择 CSV / TXT 文件</label>
+        <span class="file-name" id="fileName">未选择文件</span>
+        <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
+      </div>
+      <p class="hint">CSV 文件按逗号或制表符分隔，每行：星期,第几节,课程名,地点,教师。上传后内容会填入上方文本框，可修改后再导入。</p>
+
+      <label>导入方式</label>
+      <div class="radio-row">
+        <label><input type="radio" name="importMode" value="append" checked> 追加到现有课表</label>
+        <label><input type="radio" name="importMode" value="replace"> 清空旧课表后导入</label>
+      </div>
+
+      <!-- 导入结果展示区 -->
+      <div id="importResult"></div>
+
+      <div class="sheet-actions">
+        <button class="btn" id="btnImportCancel">取消</button>
+        <button class="btn primary" id="btnDoImport">开始导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加 / 编辑课程弹窗 -->
+  <div class="mask" id="editMask">
+    <div class="sheet">
+      <h2 id="editTitle">添加课程</h2>
+
+      <label for="fDay">星期</label>
+      <select id="fDay">
+        <option value="1">周一</option>
+        <option value="2">周二</option>
+        <option value="3">周三</option>
+        <option value="4">周四</option>
+        <option value="5">周五</option>
+        <option value="6">周六</option>
+        <option value="7">周日</option>
+      </select>
+
+      <label for="fPeriod">开始节次</label>
+      <select id="fPeriod"></select>
+
+      <label for="fSpan">连堂节数</label>
+      <select id="fSpan"></select>
+
+      <label for="fName">课程名（必填）</label>
+      <input type="text" id="fName" maxlength="30" placeholder="例如：高等数学">
+
+      <label for="fPlace">地点</label>
+      <input type="text" id="fPlace" maxlength="30" placeholder="例如：A301">
+
+      <label for="fTeacher">教师</label>
+      <input type="text" id="fTeacher" maxlength="30" placeholder="例如：张老师">
+
+      <div class="sheet-actions">
+        <button class="btn danger" id="btnDelete">删除</button>
+        <button class="btn" id="btnEditCancel">取消</button>
+        <button class="btn primary" id="btnSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast"></div>
+
+<script>
+  /* ======================================================================
+   * 我的课表 —— 纯原生 JS 实现，无任何外部依赖
+   * 数据结构：courses = [{ id, day(1~7), period(起始节1~12), span(节数), name, place, teacher }]
+   * 持久化：localStorage
+   * ==================================================================== */
+
+  var LS_KEY = 'my_timetable_courses_v1';   // localStorage 键名
+  var DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  /* 每节课的默认上课时间（仅作展示参考，不同学校安排不同） */
+  var PERIOD_TIMES = ['08:00', '08:55', '10:00', '10:55', '14:00', '14:55',
+                      '16:00', '16:55', '18:30', '19:25', '20:20', '21:15'];
+  /* 课程卡片配色（按课程名哈希取色，同一课程颜色稳定） */
+  var PALETTE = ['#2f6fed', '#e5484d', '#30a46c', '#d9822b',
+                 '#8e6ee6', '#0ea5b7', '#c74e7c', '#5b8c00'];
+
+  var courses = loadCourses();              // 当前课表数据
+  var editingId = null;                     // 正在编辑的课程 id，null 表示新增
+
+  /* ---------- 常用 DOM 引用 ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $('grid'), statEl = $('stat'), emptyTip = $('emptyTip');
+  var importMask = $('importMask'), importText = $('importText'), importResult = $('importResult');
+  var editMask = $('editMask');
+
+  /* ======================================================================
+   * 数据读写
+   * ==================================================================== */
+  function loadCourses() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];   // 数据损坏时返回空数组，不让页面崩溃
+    }
+  }
+  function saveCourses() {
+    localStorage.setItem(LS_KEY, JSON.stringify(courses));
+  }
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  /* HTML 转义，防止课程名等输入内容破坏页面结构 */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  /* 按课程名求字符码点和，映射到固定色板 */
+  function colorOf(name) {
+    var s = 0;
+    for (var i = 0; i < name.length; i++) s += name.charCodeAt(i);
+    return PALETTE[s % PALETTE.length];
+  }
+
+  /* ======================================================================
+   * 解析：星期 与 节次
+   * ==================================================================== */
+  /* 解析星期：支持 周一 / 星期日 / 一 / 1 / 07 等写法，返回 1~7 或 null */
+  function parseDay(s) {
+    var m = s.match(/^(?:周|星期)?\s*([一二三四五六日天]|0?[1-7])$/);
+    if (!m) return null;
+    var t = m[1];
+    var map = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7 };
+    return map[t] || Number(t);
+  }
+  /* 解析节次：支持 第1节 / 1 / 第3-4节 / 2~5 等，返回 {start,end} 或 null */
+  function parsePeriod(s) {
+    var m = s.match(/^(?:第\s*)?(\d+)(?:\s*[-~—到至]\s*(?:第\s*)?(\d+))?\s*节?$/);
+    if (!m) return null;
+    var a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+    if (a < 1 || b > 12 || a > b) return null;
+    return { start: a, end: b };
+  }
+
+  /* ======================================================================
+   * 批量解析文本：每行一节课，splitRe 决定分隔符
+   *   粘贴文本 → 按空格/制表符/全角空格分隔
+   *   CSV 文件 → 按逗号/制表符/中文逗号分隔
+   * 返回 { ok: 合法课程数组, bad: 无法解析的原始行数组 }
+   * ==================================================================== */
+  function parseAll(text, splitRe) {
+    var ok = [], bad = [];
+    text.split(/\r?\n/).forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) return;                        // 空行直接忽略，不算错误
+      var parts = line.split(splitRe)
+                      .map(function (s) { return s.trim(); })
+                      .filter(function (s) { return s.length > 0; });
+      if (parts.length < 3) { bad.push(raw); return; }   // 至少要有 星期 节次 课程名
+
+      var day = parseDay(parts[0]);
+      var per = parsePeriod(parts[1]);
+      if (!day || !per) { bad.push(raw); return; }       // 星期或节次不合法则跳过该行
+
+      ok.push({
+        id: newId(),
+        day: day,
+        period: per.start,
+        span: per.end - per.start + 1,          // 连堂课拆成跨行显示
+        name: parts[2],
+        place: parts[3] || '',
+        teacher: parts.slice(4).join(' ') || '' // 教师名中若含空格也一并合并
+      });
+    });
+    return { ok: ok, bad: bad };
+  }
+
+  /* ======================================================================
+   * 渲染课表网格
+   * ==================================================================== */
+  function render() {
+    /* 占位表：key = "day-period" → 课程对象 */
+    var occupied = {};
+    courses.forEach(function (c) {
+      for (var p = c.period; p < c.period + c.span && p <= 12; p++) {
+        occupied[c.day + '-' + p] = c;
+      }
+    });
+
+    /* 表头 */
+    var html = '<colgroup><col class="p-col">';
+    for (var d = 0; d < 7; d++) html += '<col>';
+    html += '</colgroup><thead><tr><th class="p-col">节次</th>';
+    for (d = 0; d < 7; d++) html += '<th>' + DAYS[d] + '</th>';
+    html += '</tr></thead><tbody>';
+
+    /* 12 行课体 */
+    for (var p = 1; p <= 12; p++) {
+      html += '<tr><td class="p-cell">第' + p + '节<small>' + PERIOD_TIMES[p - 1] + '</small></td>';
+      for (d = 1; d <= 7; d++) {
+        var c = occupied[d + '-' + p];
+        if (c && c.period === p) {
+          /* 本格是某课程的起始节：渲染课程卡，并用 rowspan 覆盖连堂 */
+          var col = colorOf(c.name);
+          html += '<td rowspan="' + c.span + '">' +
+            '<div class="course" data-id="' + c.id + '" style="background:' + col + '14;border-left-color:' + col + ';color:' + col + '">' +
+              '<div class="c-name">' + esc(c.name) + '</div>' +
+              (c.place ? '<div class="c-sub">' + esc(c.place) + '</div>' : '') +
+              (c.teacher ? '<div class="c-sub">' + esc(c.teacher) + '</div>' : '') +
+            '</div></td>';
+        } else if (c) {
+          /* 被上方连堂 rowspan 覆盖，不输出单元格 */
+        } else {
+          html += '<td class="empty" data-day="' + d + '" data-period="' + p + '"></td>';
+        }
+      }
+      html += '</tr>';
+    }
+    html += '</tbody>';
+    gridEl.innerHTML = html;
+
+    /* 顶部统计与空表提示 */
+    statEl.textContent = '共 ' + courses.length + ' 门课次';
+    emptyTip.hidden = courses.length > 0;
+  }
+
+  /* ======================================================================
+   * 弹窗：添加 / 编辑课程
+   * ==================================================================== */
+  /* 初始化节次与连堂节数下拉框 */
+  (function initSelects() {
+    var opts = '';
+    for (var i = 1; i <= 12; i++) {
+      opts += '<option value="' + i + '">第 ' + i + ' 节</option>';
+    }
+    $('fPeriod').innerHTML = opts;
+    opts = '';
+    for (i = 1; i <= 12; i++) {
+      opts += '<option value="' + i + '">跨 ' + i + ' 节</option>';
+    }
+    $('fSpan').innerHTML = opts;
+  })();
+
+  function openEdit(c, day, period) {
+    editingId = c ? c.id : null;
+    $('editTitle').textContent = c ? '编辑课程' : '添加课程';
+    $('fDay').value = c ? c.day : (day || 1);
+    $('fPeriod').value = c ? c.period : (period || 1);
+    $('fSpan').value = c ? c.span : 1;
+    $('fName').value = c ? c.name : '';
+    $('fPlace').value = c ? c.place : '';
+    $('fTeacher').value = c ? c.teacher : '';
+    $('btnDelete').style.display = c ? '' : 'none';   // 新增时隐藏删除按钮
+    editMask.classList.add('show');
+    if (!c) $('fName').focus();
+  }
+  function closeEdit() { editMask.classList.remove('show'); }
+
+  $('btnSave').addEventListener('click', function () {
+    var name = $('fName').value.trim();
+    if (!name) { toast('请填写课程名'); return; }
+    var day = Number($('fDay').value);
+    var period = Number($('fPeriod').value);
+    var span = Number($('fSpan').value);
+    if (period + span - 1 > 12) { toast('节次超出范围（最多到第 12 节）'); return; }
+    var data = {
+      day: day, period: period, span: span, name: name,
+      place: $('fPlace').value.trim(), teacher: $('fTeacher').value.trim()
+    };
+    if (editingId) {
+      var c = courses.find(function (x) { return x.id === editingId; });
+      if (c) Object.assign(c, data);
+    } else {
+      data.id = newId();
+      courses.push(data);
+    }
+    saveCourses(); render(); closeEdit();
+    toast(editingId ? '已保存' : '已添加');
+  });
+
+  $('btnDelete').addEventListener('click', function () {
+    courses = courses.filter(function (x) { return x.id !== editingId; });
+    saveCourses(); render(); closeEdit();
+    toast('已删除');
+  });
+
+  $('btnEditCancel').addEventListener('click', closeEdit);
+
+  /* ======================================================================
+   * 导入课表
+   * ==================================================================== */
+  $('btnImport').addEventListener('click', function () {
+    importText.value = '';
+    importText.dataset.mode = 'text';        // text=按空白分隔；csv=按逗号分隔
+    importResult.innerHTML = '';
+    $('fileName').textContent = '未选择文件';
+    $('csvFile').value = '';
+    importMask.classList.add('show');
+  });
+  $('btnImportCancel').addEventListener('click', function () {
+    importMask.classList.remove('show');
+  });
+
+  /* 手动编辑文本框时，切回“空白分隔”模式（避免误用 CSV 模式） */
+  importText.addEventListener('input', function () {
+    importText.dataset.mode = 'text';
+  });
+
+  /* 方式二：选择 CSV / TXT 文件，用 FileReader 读入并填入文本框 */
+  $('csvFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    $('fileName').textContent = f.name;
+    var reader = new FileReader();
+    reader.onload = function () {
+      importText.value = reader.result;
+      importText.dataset.mode = 'csv';       // 文件内容按逗号/制表符分隔解析
+      toast('文件已读取，确认后点击“开始导入”');
+    };
+    reader.onerror = function () { toast('文件读取失败，请重试'); };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  /* 执行导入 */
+  $('btnDoImport').addEventListener('click', function () {
+    var text = importText.value;
+    if (!text.trim()) { toast('请先粘贴文本或选择文件'); return; }
+    var mode = document.querySelector('input[name="importMode"]:checked').value;
+    var splitRe = importText.dataset.mode === 'csv'
+      ? /[,\t，、]+/        // CSV：逗号 / 中文逗号 / 制表符 / 顿号
+      : /[\t \u3000]+/;     // 粘贴文本：空格 / 制表符 / 全角空格
+
+    var result = parseAll(text, splitRe);
+
+    /* 导入前选择：清空旧课表 或 追加 */
+    if (mode === 'replace') courses = [];
+    courses = courses.concat(result.ok);
+    saveCourses(); render();
+
+    /* 展示结果：成功 N 条、跳过 M 条，并列出前几条错误行 */
+    var html = '<p class="imp-ok">成功导入 ' + result.ok.length + ' 条，跳过 ' + result.bad.length + ' 条</p>';
+    if (result.bad.length) {
+      html += '<p class="imp-bad">以下行格式有误已跳过（示例最多 5 条）：</p>';
+      result.bad.slice(0, 5).forEach(function (line) {
+        html += '<div class="imp-line">' + esc(line) + '</div>';
+      });
+      if (result.bad.length > 5) {
+        html += '<div class="hint">…等共 ' + result.bad.length + ' 行未导入</div>';
+      }
+    }
+    importResult.innerHTML = html;
+    toast('成功导入 ' + result.ok.length + ' 条，跳过 ' + result.bad.length + ' 条');
+  });
+
+  /* ======================================================================
+   * 表格点击：点课程卡→编辑，点空白格→新增
+   * ==================================================================== */
+  gridEl.addEventListener('click', function (e) {
+    var card = e.target.closest('.course');
+    if (card) {
+      var c = courses.find(function (x) { return x.id === card.dataset.id; });
+      if (c) openEdit(c);
+      return;
+    }
+    var td = e.target.closest('td.empty');
+    if (td) openEdit(null, Number(td.dataset.day), Number(td.dataset.period));
+  });
+
+  /* 点遮罩空白处关闭弹窗 */
+  importMask.addEventListener('click', function (e) {
+    if (e.target === importMask) importMask.classList.remove('show');
+  });
+  editMask.addEventListener('click', function (e) {
+    if (e.target === editMask) closeEdit();
+  });
+
+  /* 顶部“添加”按钮：默认新增周一第 1 节 */
+  $('btnAdd').addEventListener('click', function () { openEdit(null); });
+
+  /* ======================================================================
+   * Toast 轻提示
+   * ==================================================================== */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ======================================================================
+   * 启动：首次渲染 + 注册 Service Worker（PWA 离线可用）
+   * ==================================================================== */
+  render();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) {
+        console.warn('Service Worker 注册失败：', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
