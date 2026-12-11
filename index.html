@@ -17,156 +17,245 @@
   <link rel="icon" type="image/png" href="icon-192.png">
 
   <style>
-    /* ========== 全局 ========== */
-    * { box-sizing: border-box; }
+    /* ==========================================================
+       设计语言：Apple 极简 —— 白底、呼吸感、柔和阴影、大圆角
+       ========================================================== */
+    :root {
+      --primary: #2f6fed;
+      --primary-deep: #1d54c8;
+      --accent-soft: #eaf1fe;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --surface: #f5f5f7;
+      --text: #1d1d1f;
+      --text-2: #86868b;
+      --hairline: rgba(0, 0, 0, .06);
+      --shadow-card: 0 8px 30px rgba(31, 41, 72, .08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #f2f4f8;
-      color: #1f2430;
-      padding-bottom: calc(16px + env(safe-area-inset-bottom));
-      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* ========== 顶部栏 ========== */
+    /* ========== 顶栏：毛玻璃 + 接近纯色的深蓝渐变 ========== */
     header {
       position: sticky;
       top: 0;
       z-index: 5;
-      background: linear-gradient(135deg, #2f6fed, #1d54c8);
-      color: #fff;
-      padding: 12px 16px;
-      padding-top: calc(12px + env(safe-area-inset-top));
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      box-shadow: 0 2px 8px rgba(47, 111, 237, .25);
+      background: linear-gradient(160deg, #3574f0 0%, #2f6fed 55%, #1d54c8 100%);
+      padding: 14px 16px 14px;
+      padding-top: calc(14px + env(safe-area-inset-top));
+      box-shadow: 0 6px 24px rgba(47, 111, 237, .28);
     }
-    header h1 { font-size: 18px; margin: 0; flex: 1; }
-    #stat { font-size: 13px; opacity: .92; white-space: nowrap; }
-    .btn {
-      border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
+    .bar { display: flex; align-items: center; gap: 10px; }
+    .brand { flex: 1; min-width: 0; }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      color: #fff;
+      line-height: 1.2;
+    }
+    .stat-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #fff;
       background: rgba(255, 255, 255, .18);
-      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
-    .btn.primary { background: #fff; color: #2f6fed; font-weight: 600; }
-    .btn:active { opacity: .8; }
+    .actions { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 44px; height: 44px;              /* 触控目标 ≥44pt */
+      border: 1px solid rgba(255, 255, 255, .28);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .16);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 19px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .icon-btn.primary { background: #fff; color: var(--primary); border-color: #fff; font-weight: 700; }
+    .icon-btn:active { transform: scale(.92); }
+    .icon-btn svg { width: 20px; height: 20px; display: block; }
 
-    /* ========== 课表区域：手机可横向滑动 ========== */
-    .table-wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      margin: 12px;
+    /* ========== 主体 ========== */
+    main { padding: 14px 12px 4px; }
+
+    /* 空课表引导卡片 */
+    .tip {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 0 0 12px;
+      padding: 16px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .tip .tip-icon {
+      flex: none;
+      width: 40px; height: 40px;
       border-radius: 12px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+      background: var(--accent-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .tip b { color: var(--text); font-weight: 600; }
+    .tip[hidden] { display: none; }
+
+    /* ========== 课表卡片 ========== */
+    .table-wrap {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;                 /* 正常情况下 7 天一屏，无横向滚动 */
     }
     table {
-      border-collapse: collapse;
-      width: 100%;        /* 自适应屏幕宽度：手机上一屏直接显示周一~周日，无需横向滑动 */
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;                      /* 自适应屏幕宽度：7 天一屏直接看完 */
       table-layout: fixed;
-      background: #fff;
     }
     th, td {
-      border: 1px solid #e3e7ee;
       text-align: center;
       vertical-align: top;
       font-size: 12px;
       padding: 0;
     }
     thead th {
-      background: #eef3fe;
-      color: #2f6fed;
+      background: var(--surface);
+      color: var(--text-2);
       font-weight: 600;
-      padding: 6px 1px;
+      padding: 10px 1px 8px;
       font-size: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    thead th.today { color: var(--primary); }
+    thead th.today::after {
+      content: "今";
+      display: block;
+      margin: 2px auto 0;
+      width: 16px; height: 16px;
+      line-height: 16px;
+      font-size: 9px;
+      color: #fff;
+      background: var(--primary);
+      border-radius: 50%;
     }
     col.p-col, th.p-col { width: 38px; }
     td.p-cell {
-      background: #f7f9fc;
+      background: var(--surface);
       font-weight: 600;
-      color: #4a5568;
-      padding: 4px 1px;
+      color: var(--text-2);
+      padding: 5px 1px;
+      font-size: 11px;
     }
-    td.p-cell small { display: block; font-weight: 400; color: #9aa3b2; font-size: 9px; margin-top: 1px; }
-    td.empty { height: 46px; cursor: pointer; }
-    td.empty:active { background: #f0f5ff; }
+    td.p-cell small { display: block; font-weight: 400; color: #a8adb8; font-size: 9px; margin-top: 1px; }
+    td.empty { height: 46px; cursor: pointer; transition: background .15s; }
+    td.today { background: rgba(47, 111, 237, .045); }
+    td.empty:active { background: var(--accent-soft); }
 
     /* 课程卡片 */
     .course {
       height: 100%;
       min-height: 42px;
-      padding: 4px 2px;
+      margin: 2px;
+      padding: 5px 4px 5px 7px;
+      border-radius: 10px;
       border-left: 3px solid;
-      border-radius: 2px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 2px;
+      gap: 1px;
       cursor: pointer;
       overflow: hidden;
+      box-shadow: 0 1px 3px rgba(31, 41, 72, .10);
     }
-    .c-name { font-size: 11px; font-weight: 600; line-height: 1.25; word-break: break-all; }
-    .c-sub  { font-size: 9px; opacity: .85; line-height: 1.2; word-break: break-all; }
+    .c-name { font-size: 11px; font-weight: 600; line-height: 1.3; word-break: break-all; }
+    .c-sub  { font-size: 9px; opacity: .8; line-height: 1.25; word-break: break-all; }
     /* 手机窄屏：隐藏教师名，保证 7 列排布清晰 */
     @media (max-width: 420px) {
       .c-sub.tea { display: none; }
     }
 
-    /* 空课表提示 */
-    .tip {
-      margin: 0 12px;
-      padding: 10px 14px;
-      background: #eef3fe;
-      border: 1px dashed #b9cdf7;
-      border-radius: 10px;
-      color: #4a5b7f;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-    .tip[hidden] { display: none; }
-
-    /* ========== 弹窗 ========== */
+    /* ========== 底部抽屉弹窗（原生 App 手感） ========== */
     .mask {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, .5);
+      background: rgba(15, 23, 42, .42);
       display: none;
-      align-items: center;
+      align-items: flex-end;            /* 手机：从底部滑出 */
       justify-content: center;
       z-index: 20;
-      padding: 16px;
+      animation: fadeIn .22s ease-out;
     }
     .mask.show { display: flex; }
     .sheet {
-      background: #fff;
-      border-radius: 14px;
+      background: var(--card);
+      border-radius: 22px 22px 0 0;
       width: 100%;
-      max-width: 430px;
+      max-width: 520px;
       max-height: 86vh;
       overflow-y: auto;
-      padding: 18px 16px;
+      padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+      animation: slideUp .28s cubic-bezier(.32, .72, .35, 1);
     }
-    .sheet h2 { margin: 0 0 12px; font-size: 17px; }
-    .sheet label { display: block; font-size: 13px; color: #4a5568; margin: 10px 0 4px; }
+    /* 宽屏（桌面）改为居中弹窗 */
+    @media (min-width: 560px) {
+      .mask { align-items: center; padding: 16px; }
+      .sheet { border-radius: 22px; }
+    }
+    .sheet::before {                    /* 抽屉顶部抓握条 */
+      content: "";
+      display: block;
+      width: 36px; height: 4px;
+      margin: -8px auto 12px;
+      border-radius: 2px;
+      background: #d8d8dd;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
+
+    .sheet h2 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+    .sheet .sub { margin: 0 0 10px; font-size: 12px; color: var(--text-2); line-height: 1.6; }
+    .sheet label { display: block; font-size: 12px; color: var(--text-2); margin: 12px 0 4px; }
     .sheet input[type="text"], .sheet textarea, .sheet select {
       width: 100%;
-      border: 1px solid #d6dce6;
-      border-radius: 8px;
-      padding: 9px 10px;
+      border: 1px solid #e2e4ea;
+      border-radius: 12px;
+      padding: 10px 12px;
       font-size: 14px;
       font-family: inherit;
+      background: var(--surface);
       outline: none;
     }
-    .sheet input:focus, .sheet textarea:focus, .sheet select:focus { border-color: #2f6fed; }
-    .sheet textarea { height: 130px; resize: vertical; }
+    .sheet input:focus, .sheet textarea:focus, .sheet select:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .sheet textarea { height: 120px; resize: vertical; }
     .radio-row { display: flex; gap: 18px; margin-top: 4px; }
-    .radio-row label { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; }
-    .hint { font-size: 12px; color: #8a94a6; margin: 6px 0 0; line-height: 1.6; }
+    .radio-row label { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; color: var(--text); }
+    .hint { font-size: 12px; color: var(--text-2); margin: 6px 0 0; line-height: 1.6; }
     .sheet-actions {
       display: flex;
       gap: 10px;
@@ -174,65 +263,192 @@
       margin-top: 16px;
       flex-wrap: wrap;
     }
-    .sheet-actions .btn { background: #eef2f8; color: #334155; }
-    .sheet-actions .btn.primary { background: #2f6fed; color: #fff; }
-    .sheet-actions .btn.danger { background: #fdecec; color: #d43c3c; margin-right: auto; }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 44px;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn.primary { background: var(--primary); color: #fff; }
+    .btn.danger { background: #fdecec; color: #d43c3c; margin-right: auto; }
 
     /* 导入结果 */
-    .imp-ok { color: #1a7f4e; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
-    .imp-bad { color: #c0392b; font-size: 13px; margin: 8px 0 4px; }
+    .imp-ok {
+      margin: 14px 0 4px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #e9f7ef;
+      color: #1a7f4e;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .imp-bad { color: #c0392b; font-size: 13px; margin: 10px 0 4px; }
     .imp-line {
       font-size: 12px;
       color: #8a3b32;
       background: #fdf1f0;
-      border-radius: 6px;
-      padding: 4px 8px;
+      border-radius: 8px;
+      padding: 5px 8px;
       margin: 4px 0;
       word-break: break-all;
     }
 
-    /* 文件选择按钮 */
-    .file-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    /* 文件选择 */
+    .file-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .file-btn {
       display: inline-block;
-      background: #eef2f8;
-      color: #334155;
-      border-radius: 8px;
-      padding: 8px 14px;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 10px 14px;
       font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .file-name { font-size: 12px; color: #6b7688; word-break: break-all; }
+    .file-name { font-size: 12px; color: var(--text-2); word-break: break-all; }
     #csvFile { display: none; }
 
-    /* ========== 时间设置行 ========== */
+    /* ========== 设置页：时间网格 ========== */
+    .sec-title {
+      margin: 16px 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .time-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 6px 0;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 7px 10px;
     }
-    .time-row span { font-size: 13px; color: #4a5568; }
+    .time-row span { font-size: 12px; color: var(--text-2); white-space: nowrap; }
     .time-row input {
-      border: 1px solid #d6dce6;
-      border-radius: 8px;
-      padding: 6px 8px;
+      border: none;
+      background: transparent;
       font-size: 14px;
       font-family: inherit;
+      color: var(--text);
       outline: none;
+      width: 92px;
+      text-align: right;
     }
-    .time-row input:focus { border-color: #2f6fed; }
+
+    /* ========== 设置页：课程管理列表 ========== */
+    .course-list { display: flex; flex-direction: column; gap: 6px; }
+    .course-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 9px 12px;
+    }
+    .course-item .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+    .course-item .meta { flex: 1; min-width: 0; }
+    .course-item .meta .n { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .course-item .meta .s { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+    .course-item .del {
+      flex: none;
+      width: 34px; height: 34px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #d43c3c;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    .course-item .del:active { background: #fdecec; }
+    .add-course-btn {
+      width: 100%;
+      margin-top: 10px;
+      border: 1.5px dashed #b9cdf7;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .add-course-btn:active { background: #dce8ff; }
+
+    /* ========== 安装引导横幅 ========== */
+    .install-banner {
+      position: fixed;
+      left: 12px; right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: rgba(23, 30, 46, .92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+    }
+    .install-banner.show { display: flex; animation: slideUp .3s cubic-bezier(.32, .72, .35, 1); }
+    .install-banner .ib-icon {
+      flex: none;
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(150deg, #3574f0, #1d54c8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .install-banner .ib-text { flex: 1; min-width: 0; }
+    .install-banner .ib-text b { display: block; font-size: 14px; }
+    .install-banner .ib-text span { font-size: 12px; opacity: .75; }
+    .install-banner .ib-install {
+      flex: none;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      cursor: pointer;
+    }
+    .install-banner .ib-close {
+      flex: none;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, .6);
+      font-size: 16px;
+      width: 32px; height: 32px;
+      cursor: pointer;
+    }
 
     /* ========== Toast 提示 ========== */
     #toast {
       position: fixed;
       left: 50%;
-      bottom: calc(28px + env(safe-area-inset-bottom));
+      bottom: calc(88px + env(safe-area-inset-bottom));
       transform: translateX(-50%) translateY(10px);
-      background: rgba(23, 30, 46, .9);
+      background: rgba(23, 30, 46, .92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       color: #fff;
       font-size: 13px;
-      padding: 9px 16px;
+      padding: 10px 18px;
       border-radius: 999px;
       opacity: 0;
       pointer-events: none;
@@ -246,29 +462,59 @@
 </head>
 <body>
 
-  <!-- 顶部：标题 + 统计 + 操作按钮 -->
+  <!-- 顶栏：标题 + 统计 + 操作（SVG 图标按钮，触控区 44pt） -->
   <header>
-    <h1>我的课表</h1>
-    <span id="stat">共 0 门课次</span>
-    <button class="btn primary" id="btnAdd">＋ 添加</button>
-    <button class="btn" id="btnImport">导入课表</button>
-    <button class="btn" id="btnTime">时间</button>
+    <div class="bar">
+      <div class="brand">
+        <h1>我的课表</h1>
+        <span class="stat-pill" id="stat">共 0 门课次</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn primary" id="btnAdd" aria-label="添加课程">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn" id="btnImport" aria-label="导入课表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10.12 3V3a2 2 0 1 1 4 0v.09c0 .68.41 1.3 1.03 1.56a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08c.26.62.88 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.68 0-1.3.41-1.51.88z"/></svg>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <!-- 空课表提示 -->
-  <div class="tip" id="emptyTip">
-    课表还是空的：点击表格中的空白格手动添加课程，或点击右上角「导入课表」批量导入。
-  </div>
+  <main>
+    <!-- 空课表引导卡片 -->
+    <div class="tip" id="emptyTip" hidden>
+      <div class="tip-icon">📅</div>
+      <div>
+        <b>课表还是空的</b><br>
+        点击表格中的<b>空白格</b>手动添加课程，或点顶部 <b>⇪ 导入课表</b> 批量导入；右上 ⚙ 可设置上课时间和增删课程。
+      </div>
+    </div>
 
-  <!-- 课表网格：横向周一~周日 7 列，纵向第 1~12 节 -->
-  <div class="table-wrap">
-    <table id="grid"></table>
+    <!-- 课表网格：横向周一~周日 7 列（一屏看完），纵向第 1~12 节 -->
+    <div class="table-wrap">
+      <table id="grid"></table>
+    </div>
+  </main>
+
+  <!-- 安装引导横幅（支持 PWA 安装的浏览器内显示） -->
+  <div class="install-banner" id="installBanner">
+    <div class="ib-icon">📅</div>
+    <div class="ib-text">
+      <b>安装到桌面</b>
+      <span>像 App 一样全屏使用，离线也能看</span>
+    </div>
+    <button class="ib-install" id="btnBannerInstall">安装</button>
+    <button class="ib-close" id="btnBannerClose" aria-label="关闭">✕</button>
   </div>
 
   <!-- 导入课表弹窗 -->
   <div class="mask" id="importMask">
     <div class="sheet">
       <h2>导入课表</h2>
+      <p class="sub">支持粘贴文本或上传 CSV 文件，每行一节课。</p>
 
       <label for="importText">方式一：粘贴文本</label>
       <textarea id="importText" placeholder="每行一节课，格式：星期 第几节 课程名 地点 教师&#10;例如：&#10;周一 第1节 高等数学 A301 张老师&#10;周二 第3-4节 大学英语 B203 李老师"></textarea>
@@ -278,7 +524,7 @@
         <span class="file-name" id="fileName">未选择文件</span>
         <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
       </div>
-      <p class="hint">CSV 文件按逗号或制表符分隔，每行：星期,第几节,课程名,地点,教师。上传后内容会填入上方文本框，可修改后再导入。</p>
+      <p class="hint">CSV 按逗号或制表符分隔，每行：星期,第几节,课程名,地点,教师。文件内容会填入上方文本框，可修改后再导入。</p>
 
       <label>导入方式</label>
       <div class="radio-row">
@@ -335,17 +581,25 @@
     </div>
   </div>
 
-  <!-- 上课时间设置弹窗 -->
-  <div class="mask" id="timeMask">
+  <!-- 设置弹窗：上课时间 + 课程增删管理 -->
+  <div class="mask" id="settingsMask">
     <div class="sheet">
-      <h2>上课时间设置</h2>
-      <p class="hint">每所大学的作息不同：为第 1~12 节分别设置开始时间，保存后节次列将显示你设置的时间。</p>
-      <div id="timeInputs"></div>
+      <h2>设置</h2>
+      <p class="sub">调整每节课的上课时间，或在下方列表中增加、删除课程。</p>
+
+      <!-- 区块一：上课时间 -->
+      <div class="sec-title">上课时间<span style="font-weight:400;font-size:11px;color:#86868b">不同学校作息不同</span></div>
+      <div class="time-grid" id="timeInputs"></div>
       <div class="sheet-actions">
-        <button class="btn" id="btnTimeReset">恢复默认</button>
-        <button class="btn" id="btnTimeCancel">取消</button>
-        <button class="btn primary" id="btnTimeSave">保存</button>
+        <button class="btn" id="btnTimeReset">恢复默认时间</button>
+        <button class="btn primary" id="btnTimeSave">保存时间</button>
       </div>
+
+      <!-- 区块二：课程管理（在此加减课程） -->
+      <div class="sec-title">课程管理<span id="courseCount" style="font-weight:400;font-size:11px;color:#86868b"></span></div>
+      <div class="course-list" id="courseList"></div>
+      <button class="add-course-btn" id="btnAddFromSettings">＋ 添加一门课程</button>
+      <p class="hint">点课程行右侧 ✕ 可删除；点上方按钮或课表空白格可添加。</p>
     </div>
   </div>
 
@@ -356,41 +610,50 @@
   /* ======================================================================
    * 我的课表 —— 纯原生 JS 实现，无任何外部依赖
    * 数据结构：courses = [{ id, day(1~7), period(起始节1~12), span(节数), name, place, teacher }]
-   * 持久化：localStorage
+   * 持久化：localStorage（课程数据 / 每节上课时间 / 安装横幅关闭标记）
    * ==================================================================== */
 
-  var LS_KEY = 'my_timetable_courses_v1';   // localStorage 键名
+  var LS_KEY = 'my_timetable_courses_v1';        // 课程数据键名
+  var LS_TIME_KEY = 'my_timetable_times_v1';     // 每节上课时间键名
+  var LS_SEED_KEY = 'my_timetable_seeded_v1';    // 示例课程是否已初始化的标记
+  var LS_BANNER_KEY = 'my_timetable_banner_dismissed_v1';  // 安装横幅关闭标记
   var DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-  /* 每节课的默认上课时间（仅作展示参考，不同学校安排不同） */
+  /* 每节课的默认开始时间（可在设置页自定义） */
   var PERIOD_TIMES = ['08:00', '08:55', '10:00', '10:55', '14:00', '14:55',
                       '16:00', '16:55', '18:30', '19:25', '20:20', '21:15'];
   /* 课程卡片配色（按课程名哈希取色，同一课程颜色稳定） */
   var PALETTE = ['#2f6fed', '#e5484d', '#30a46c', '#d9822b',
                  '#8e6ee6', '#0ea5b7', '#c74e7c', '#5b8c00'];
 
-  var courses = loadCourses();              // 当前课表数据
-  var editingId = null;                     // 正在编辑的课程 id，null 表示新增
+  /* 首次使用预置的 14 门示例课程（本地无任何数据且从未初始化时写入） */
+  var DEMO_COURSES = [
+    { day: 1, period: 1, span: 1, name: '高等数学',   place: 'A301',  teacher: '张老师' },
+    { day: 1, period: 3, span: 2, name: '大学英语',   place: 'B203',  teacher: '李老师' },
+    { day: 1, period: 6, span: 1, name: '大学物理',   place: 'C105',  teacher: '王老师' },
+    { day: 2, period: 2, span: 1, name: '数据结构',   place: 'A210',  teacher: '刘老师' },
+    { day: 2, period: 4, span: 2, name: '线性代数',   place: 'B302',  teacher: '陈老师' },
+    { day: 3, period: 1, span: 2, name: '操作系统',   place: 'A108',  teacher: '赵老师' },
+    { day: 3, period: 5, span: 1, name: '计算机网络', place: 'C203',  teacher: '孙老师' },
+    { day: 4, period: 3, span: 1, name: '体育',       place: '体育馆', teacher: '周教练' },
+    { day: 4, period: 6, span: 2, name: '概率论',     place: 'B101',  teacher: '吴老师' },
+    { day: 5, period: 1, span: 1, name: '思想政治',   place: 'D201',  teacher: '郑老师' },
+    { day: 5, period: 3, span: 2, name: '软件工程',   place: 'A305',  teacher: '冯老师' },
+    { day: 5, period: 6, span: 1, name: '数据库原理', place: 'B110',  teacher: '何老师' },
+    { day: 6, period: 2, span: 1, name: '算法设计',   place: 'C208',  teacher: '吕老师' },
+    { day: 7, period: 4, span: 1, name: '影视鉴赏',   place: 'E301',  teacher: '施老师' }
+  ];
 
-  /* 每节课开始时间：不同学校作息不同，允许用户自定义，持久化到 localStorage */
-  var LS_TIME_KEY = 'my_timetable_times_v1';
-  var times = loadTimes();
-
-  function loadTimes() {
-    try {
-      var a = JSON.parse(localStorage.getItem(LS_TIME_KEY));
-      if (Array.isArray(a) && a.length === 12) return a;
-    } catch (e) { /* 数据损坏时回退默认 */ }
-    return PERIOD_TIMES.slice();
-  }
-  function saveTimes() {
-    localStorage.setItem(LS_TIME_KEY, JSON.stringify(times));
-  }
+  var courses = loadCourses();               // 当前课表数据
+  var times = loadTimes();                   // 每节上课时间
+  var editingId = null;                      // 正在编辑的课程 id，null 表示新增
+  /* 今日列号：周一=1 …… 周日=7（用于表头与整列高亮） */
+  var TODAY = ((new Date().getDay() + 6) % 7) + 1;
 
   /* ---------- 常用 DOM 引用 ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var gridEl = $('grid'), statEl = $('stat'), emptyTip = $('emptyTip');
   var importMask = $('importMask'), importText = $('importText'), importResult = $('importResult');
-  var editMask = $('editMask'), timeMask = $('timeMask');
+  var editMask = $('editMask'), settingsMask = $('settingsMask');
 
   /* ======================================================================
    * 数据读写
@@ -405,6 +668,16 @@
   }
   function saveCourses() {
     localStorage.setItem(LS_KEY, JSON.stringify(courses));
+  }
+  function loadTimes() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_TIME_KEY));
+      if (Array.isArray(a) && a.length === 12) return a;
+    } catch (e) { /* 数据损坏时回退默认 */ }
+    return PERIOD_TIMES.slice();
+  }
+  function saveTimes() {
+    localStorage.setItem(LS_TIME_KEY, JSON.stringify(times));
   }
   function newId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -421,6 +694,22 @@
     for (var i = 0; i < name.length; i++) s += name.charCodeAt(i);
     return PALETTE[s % PALETTE.length];
   }
+
+  /* 首次使用：本地无课程且从未初始化时，写入 14 门示例课程 */
+  (function seedDemo() {
+    try {
+      if (!localStorage.getItem(LS_SEED_KEY) && courses.length === 0) {
+        courses = DEMO_COURSES.map(function (c) {
+          var copy = {};
+          for (var k in c) copy[k] = c[k];
+          copy.id = newId();
+          return copy;
+        });
+        saveCourses();
+      }
+      localStorage.setItem(LS_SEED_KEY, '1');
+    } catch (e) { /* localStorage 不可用时跳过 */ }
+  })();
 
   /* ======================================================================
    * 解析：星期 与 节次
@@ -476,7 +765,7 @@
   }
 
   /* ======================================================================
-   * 渲染课表网格
+   * 渲染课表网格（含今日列高亮）
    * ==================================================================== */
   function render() {
     /* 占位表：key = "day-period" → 课程对象 */
@@ -487,11 +776,13 @@
       }
     });
 
-    /* 表头 */
+    /* 表头（今日列高亮） */
     var html = '<colgroup><col class="p-col">';
-    for (var d = 0; d < 7; d++) html += '<col>';
+    for (var d = 1; d <= 7; d++) html += '<col>';
     html += '</colgroup><thead><tr><th class="p-col">节次</th>';
-    for (d = 0; d < 7; d++) html += '<th>' + DAYS[d] + '</th>';
+    for (d = 1; d <= 7; d++) {
+      html += '<th' + (d === TODAY ? ' class="today"' : '') + '>' + DAYS[d - 1] + '</th>';
+    }
     html += '</tr></thead><tbody>';
 
     /* 12 行课体 */
@@ -499,10 +790,11 @@
       html += '<tr><td class="p-cell">第' + p + '节<small>' + times[p - 1] + '</small></td>';
       for (d = 1; d <= 7; d++) {
         var c = occupied[d + '-' + p];
+        var tCls = d === TODAY ? ' today' : '';
         if (c && c.period === p) {
           /* 本格是某课程的起始节：渲染课程卡，并用 rowspan 覆盖连堂 */
           var col = colorOf(c.name);
-          html += '<td rowspan="' + c.span + '">' +
+          html += '<td rowspan="' + c.span + '"' + (tCls ? ' class="' + tCls.trim() + '"' : '') + '>' +
             '<div class="course" data-id="' + c.id + '" style="background:' + col + '14;border-left-color:' + col + ';color:' + col + '">' +
               '<div class="c-name">' + esc(c.name) + '</div>' +
               (c.place ? '<div class="c-sub">' + esc(c.place) + '</div>' : '') +
@@ -511,7 +803,7 @@
         } else if (c) {
           /* 被上方连堂 rowspan 覆盖，不输出单元格 */
         } else {
-          html += '<td class="empty" data-day="' + d + '" data-period="' + p + '"></td>';
+          html += '<td class="empty' + tCls + '" data-day="' + d + '" data-period="' + p + '"></td>';
         }
       }
       html += '</tr>';
@@ -574,13 +866,13 @@
       data.id = newId();
       courses.push(data);
     }
-    saveCourses(); render(); closeEdit();
+    saveCourses(); render(); renderCourseList(); closeEdit();
     toast(editingId ? '已保存' : '已添加');
   });
 
   $('btnDelete').addEventListener('click', function () {
     courses = courses.filter(function (x) { return x.id !== editingId; });
-    saveCourses(); render(); closeEdit();
+    saveCourses(); render(); renderCourseList(); closeEdit();
     toast('已删除');
   });
 
@@ -635,10 +927,10 @@
     /* 导入前选择：清空旧课表 或 追加 */
     if (mode === 'replace') courses = [];
     courses = courses.concat(result.ok);
-    saveCourses(); render();
+    saveCourses(); render(); renderCourseList();
 
     /* 展示结果：成功 N 条、跳过 M 条，并列出前几条错误行 */
-    var html = '<p class="imp-ok">成功导入 ' + result.ok.length + ' 条，跳过 ' + result.bad.length + ' 条</p>';
+    var html = '<p class="imp-ok">✔ 成功导入 ' + result.ok.length + ' 条，跳过 ' + result.bad.length + ' 条</p>';
     if (result.bad.length) {
       html += '<p class="imp-bad">以下行格式有误已跳过（示例最多 5 条）：</p>';
       result.bad.slice(0, 5).forEach(function (line) {
@@ -673,44 +965,109 @@
   editMask.addEventListener('click', function (e) {
     if (e.target === editMask) closeEdit();
   });
+  settingsMask.addEventListener('click', function (e) {
+    if (e.target === settingsMask) settingsMask.classList.remove('show');
+  });
 
-  /* 顶部“添加”按钮：默认新增周一第 1 节 */
+  /* 顶部“添加”按钮 */
   $('btnAdd').addEventListener('click', function () { openEdit(null); });
 
   /* ======================================================================
-   * 上课时间设置弹窗
+   * 设置页：上课时间 + 课程管理（增 / 删课程）
    * ==================================================================== */
-  function openTime() {
+  function openSettings() {
+    /* 填充 12 节时间输入框（两列网格） */
     var box = $('timeInputs'), html = '';
     for (var i = 0; i < 12; i++) {
       html += '<div class="time-row"><span>第 ' + (i + 1) + ' 节</span>' +
               '<input type="time" value="' + times[i] + '" data-i="' + i + '"></div>';
     }
     box.innerHTML = html;
-    timeMask.classList.add('show');
+    renderCourseList();
+    settingsMask.classList.add('show');
   }
-  $('btnTime').addEventListener('click', openTime);
-  $('btnTimeCancel').addEventListener('click', function () {
-    timeMask.classList.remove('show');
-  });
+  $('btnSettings').addEventListener('click', openSettings);
+
+  /* 保存时间：读取输入框（留空保持原值），刷新课表 */
   $('btnTimeSave').addEventListener('click', function () {
     var inputs = $('timeInputs').querySelectorAll('input[type="time"]');
     inputs.forEach(function (inp) {
       var v = inp.value;
-      if (v) times[Number(inp.dataset.i)] = v;    // 留空则保持原值
+      if (v) times[Number(inp.dataset.i)] = v;
     });
     saveTimes(); render();
-    timeMask.classList.remove('show');
     toast('上课时间已保存');
   });
+  /* 恢复默认时间 */
   $('btnTimeReset').addEventListener('click', function () {
     times = PERIOD_TIMES.slice();
     saveTimes(); render();
-    openTime();                                   // 重新填充输入框为默认值
+    openSettings();                            // 重新填充输入框为默认值
     toast('已恢复默认时间');
   });
-  timeMask.addEventListener('click', function (e) {
-    if (e.target === timeMask) timeMask.classList.remove('show');
+
+  /* 课程管理列表：每行色点 + 名称 + 时间地点 + 删除按钮 */
+  function renderCourseList() {
+    var list = $('courseList'), html = '';
+    var sorted = courses.slice().sort(function (a, b) {
+      return a.day - b.day || a.period - b.period;
+    });
+    sorted.forEach(function (c) {
+      var spanTxt = c.span > 1 ? '-' + (c.period + c.span - 1) + '节' : '节';
+      html += '<div class="course-item">' +
+        '<span class="dot" style="background:' + colorOf(c.name) + '"></span>' +
+        '<div class="meta"><div class="n">' + esc(c.name) + '</div>' +
+        '<div class="s">' + DAYS[c.day - 1] + ' 第' + c.period + spanTxt +
+        (c.place ? ' · ' + esc(c.place) : '') + '</div></div>' +
+        '<button class="del" data-del="' + c.id + '" aria-label="删除课程">✕</button>' +
+        '</div>';
+    });
+    list.innerHTML = html || '<p class="hint">还没有课程，点下方按钮添加一门。</p>';
+    $('courseCount').textContent = '共 ' + courses.length + ' 门';
+  }
+  /* 列表删除按钮（事件委托） */
+  $('courseList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    courses = courses.filter(function (x) { return x.id !== btn.dataset.del; });
+    saveCourses(); render(); renderCourseList();
+    toast('已删除');
+  });
+  /* 设置页里“添加课程”：关闭设置页，打开编辑弹窗 */
+  $('btnAddFromSettings').addEventListener('click', function () {
+    settingsMask.classList.remove('show');
+    openEdit(null);
+  });
+
+  /* ======================================================================
+   * PWA 安装引导：浏览器支持时显示横幅，一键唤起系统安装框
+   * ==================================================================== */
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    /* 用户此前手动关闭过横幅则不再打扰 */
+    try {
+      if (!localStorage.getItem(LS_BANNER_KEY)) $('installBanner').classList.add('show');
+    } catch (err) { $('installBanner').classList.add('show'); }
+  });
+  window.addEventListener('appinstalled', function () {
+    $('installBanner').classList.remove('show');
+    deferredPrompt = null;
+    toast('安装成功，桌面见 📅');
+  });
+  $('btnBannerInstall').addEventListener('click', function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();               // 唤起系统安装对话框
+      deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+    } else {
+      toast('当前浏览器不支持一键安装，请用菜单里的“添加到主屏幕”');
+    }
+    $('installBanner').classList.remove('show');
+  });
+  $('btnBannerClose').addEventListener('click', function () {
+    $('installBanner').classList.remove('show');
+    try { localStorage.setItem(LS_BANNER_KEY, '1'); } catch (e) { /* 忽略 */ }
   });
 
   /* ======================================================================
