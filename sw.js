@@ -6,7 +6,7 @@
 
 /* 版本号：每次发布页面内容变更后必须递增（v2/v3/…），
  * 浏览器检测到 sw.js 变化会重新安装并清掉旧缓存，用户才能拿到新版页面 */
-var CACHE_NAME = 'my-timetable-v2';
+var CACHE_NAME = 'my-timetable-v3';
 
 /* 需要在安装阶段预缓存的静态资源 */
 var ASSETS = [
