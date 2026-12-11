@@ -67,8 +67,7 @@
     }
     table {
       border-collapse: collapse;
-      width: 100%;
-      min-width: 768px;   /* 小屏上强制出现横向滚动条 */
+      width: 100%;        /* 自适应屏幕宽度：手机上一屏直接显示周一~周日，无需横向滑动 */
       table-layout: fixed;
       background: #fff;
     }
@@ -83,25 +82,25 @@
       background: #eef3fe;
       color: #2f6fed;
       font-weight: 600;
-      padding: 8px 2px;
-      font-size: 13px;
+      padding: 6px 1px;
+      font-size: 12px;
     }
-    col.p-col, th.p-col { width: 54px; }
+    col.p-col, th.p-col { width: 38px; }
     td.p-cell {
       background: #f7f9fc;
       font-weight: 600;
       color: #4a5568;
-      padding: 6px 2px;
+      padding: 4px 1px;
     }
-    td.p-cell small { display: block; font-weight: 400; color: #9aa3b2; font-size: 10px; margin-top: 2px; }
-    td.empty { height: 62px; cursor: pointer; }
+    td.p-cell small { display: block; font-weight: 400; color: #9aa3b2; font-size: 9px; margin-top: 1px; }
+    td.empty { height: 46px; cursor: pointer; }
     td.empty:active { background: #f0f5ff; }
 
     /* 课程卡片 */
     .course {
       height: 100%;
-      min-height: 60px;
-      padding: 5px 4px;
+      min-height: 42px;
+      padding: 4px 2px;
       border-left: 3px solid;
       border-radius: 2px;
       display: flex;
@@ -111,8 +110,12 @@
       cursor: pointer;
       overflow: hidden;
     }
-    .c-name { font-size: 12px; font-weight: 600; line-height: 1.25; word-break: break-all; }
-    .c-sub  { font-size: 10px; opacity: .85; line-height: 1.2; word-break: break-all; }
+    .c-name { font-size: 11px; font-weight: 600; line-height: 1.25; word-break: break-all; }
+    .c-sub  { font-size: 9px; opacity: .85; line-height: 1.2; word-break: break-all; }
+    /* 手机窄屏：隐藏教师名，保证 7 列排布清晰 */
+    @media (max-width: 420px) {
+      .c-sub.tea { display: none; }
+    }
 
     /* 空课表提示 */
     .tip {
@@ -202,6 +205,24 @@
     .file-name { font-size: 12px; color: #6b7688; word-break: break-all; }
     #csvFile { display: none; }
 
+    /* ========== 时间设置行 ========== */
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .time-row span { font-size: 13px; color: #4a5568; }
+    .time-row input {
+      border: 1px solid #d6dce6;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .time-row input:focus { border-color: #2f6fed; }
+
     /* ========== Toast 提示 ========== */
     #toast {
       position: fixed;
@@ -231,6 +252,7 @@
     <span id="stat">共 0 门课次</span>
     <button class="btn primary" id="btnAdd">＋ 添加</button>
     <button class="btn" id="btnImport">导入课表</button>
+    <button class="btn" id="btnTime">时间</button>
   </header>
 
   <!-- 空课表提示 -->
@@ -313,6 +335,20 @@
     </div>
   </div>
 
+  <!-- 上课时间设置弹窗 -->
+  <div class="mask" id="timeMask">
+    <div class="sheet">
+      <h2>上课时间设置</h2>
+      <p class="hint">每所大学的作息不同：为第 1~12 节分别设置开始时间，保存后节次列将显示你设置的时间。</p>
+      <div id="timeInputs"></div>
+      <div class="sheet-actions">
+        <button class="btn" id="btnTimeReset">恢复默认</button>
+        <button class="btn" id="btnTimeCancel">取消</button>
+        <button class="btn primary" id="btnTimeSave">保存</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 -->
   <div id="toast"></div>
 
@@ -335,11 +371,26 @@
   var courses = loadCourses();              // 当前课表数据
   var editingId = null;                     // 正在编辑的课程 id，null 表示新增
 
+  /* 每节课开始时间：不同学校作息不同，允许用户自定义，持久化到 localStorage */
+  var LS_TIME_KEY = 'my_timetable_times_v1';
+  var times = loadTimes();
+
+  function loadTimes() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_TIME_KEY));
+      if (Array.isArray(a) && a.length === 12) return a;
+    } catch (e) { /* 数据损坏时回退默认 */ }
+    return PERIOD_TIMES.slice();
+  }
+  function saveTimes() {
+    localStorage.setItem(LS_TIME_KEY, JSON.stringify(times));
+  }
+
   /* ---------- 常用 DOM 引用 ---------- */
   var $ = function (id) { return document.getElementById(id); };
   var gridEl = $('grid'), statEl = $('stat'), emptyTip = $('emptyTip');
   var importMask = $('importMask'), importText = $('importText'), importResult = $('importResult');
-  var editMask = $('editMask');
+  var editMask = $('editMask'), timeMask = $('timeMask');
 
   /* ======================================================================
    * 数据读写
@@ -445,7 +496,7 @@
 
     /* 12 行课体 */
     for (var p = 1; p <= 12; p++) {
-      html += '<tr><td class="p-cell">第' + p + '节<small>' + PERIOD_TIMES[p - 1] + '</small></td>';
+      html += '<tr><td class="p-cell">第' + p + '节<small>' + times[p - 1] + '</small></td>';
       for (d = 1; d <= 7; d++) {
         var c = occupied[d + '-' + p];
         if (c && c.period === p) {
@@ -455,7 +506,7 @@
             '<div class="course" data-id="' + c.id + '" style="background:' + col + '14;border-left-color:' + col + ';color:' + col + '">' +
               '<div class="c-name">' + esc(c.name) + '</div>' +
               (c.place ? '<div class="c-sub">' + esc(c.place) + '</div>' : '') +
-              (c.teacher ? '<div class="c-sub">' + esc(c.teacher) + '</div>' : '') +
+              (c.teacher ? '<div class="c-sub tea">' + esc(c.teacher) + '</div>' : '') +
             '</div></td>';
         } else if (c) {
           /* 被上方连堂 rowspan 覆盖，不输出单元格 */
@@ -625,6 +676,42 @@
 
   /* 顶部“添加”按钮：默认新增周一第 1 节 */
   $('btnAdd').addEventListener('click', function () { openEdit(null); });
+
+  /* ======================================================================
+   * 上课时间设置弹窗
+   * ==================================================================== */
+  function openTime() {
+    var box = $('timeInputs'), html = '';
+    for (var i = 0; i < 12; i++) {
+      html += '<div class="time-row"><span>第 ' + (i + 1) + ' 节</span>' +
+              '<input type="time" value="' + times[i] + '" data-i="' + i + '"></div>';
+    }
+    box.innerHTML = html;
+    timeMask.classList.add('show');
+  }
+  $('btnTime').addEventListener('click', openTime);
+  $('btnTimeCancel').addEventListener('click', function () {
+    timeMask.classList.remove('show');
+  });
+  $('btnTimeSave').addEventListener('click', function () {
+    var inputs = $('timeInputs').querySelectorAll('input[type="time"]');
+    inputs.forEach(function (inp) {
+      var v = inp.value;
+      if (v) times[Number(inp.dataset.i)] = v;    // 留空则保持原值
+    });
+    saveTimes(); render();
+    timeMask.classList.remove('show');
+    toast('上课时间已保存');
+  });
+  $('btnTimeReset').addEventListener('click', function () {
+    times = PERIOD_TIMES.slice();
+    saveTimes(); render();
+    openTime();                                   // 重新填充输入框为默认值
+    toast('已恢复默认时间');
+  });
+  timeMask.addEventListener('click', function (e) {
+    if (e.target === timeMask) timeMask.classList.remove('show');
+  });
 
   /* ======================================================================
    * Toast 轻提示
